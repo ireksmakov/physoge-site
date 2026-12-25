@@ -4555,10 +4555,25 @@ fizmatBookModules.push({
   })()]
 });
 COURSES['school-physics'].modules=COURSES['school-physics'].modules.filter(module=>module.grade!==8).concat(fizmatBookModules);
-COURSES['school-physics'].subtitle='Физика 7–8 классов. 8 класс: учебник Перышкина и Иванова, 62 параграфа, 10 лабораторных работ и задачи для повторения.';
+// Физика, 7 класс — содержание из задания пользователя (60 параграфов).
+// Оглавление редакции 2027 года не подтверждено; страницы и учебный материал не выдумываем.
+const FIZMAT_PHYSICS_GRADE7_CONTENT=[{"chapter":"Введение. Физика и окружающий мир","index":0,"lessons":[{"number":1,"title":"Предмет изучения физики"},{"number":2,"title":"Основные физические термины"},{"number":3,"title":"Научные методы исследования природы"},{"number":4,"title":"Физические величины и измерения"},{"number":5,"title":"Точность и погрешность измерений"},{"number":6,"title":"Значение физики для развития техники"}]},{"chapter":"Глава 1. Строение вещества","index":1,"lessons":[{"number":7,"title":"Строение вещества"},{"number":8,"title":"Молекулы"},{"number":9,"title":"Броуновское движение"},{"number":10,"title":"Диффузия в различных веществах"},{"number":11,"title":"Притяжение и отталкивание молекул"},{"number":12,"title":"Агрегатные состояния вещества"},{"number":13,"title":"Молекулярное строение газов, жидкостей и твёрдых тел"}]},{"chapter":"Глава 2. Взаимодействие тел","index":2,"lessons":[{"number":14,"title":"Механическое движение"},{"number":15,"title":"Равномерное и неравномерное движение"},{"number":16,"title":"Скорость и её единицы"},{"number":17,"title":"Вычисление пути и времени"},{"number":18,"title":"Равноускоренное движение. Ускорение"},{"number":19,"title":"Инерция"},{"number":20,"title":"Взаимодействие тел"},{"number":21,"title":"Масса и единицы массы"},{"number":22,"title":"Измерение массы с помощью весов"},{"number":23,"title":"Плотность вещества"},{"number":24,"title":"Вычисление массы и объёма через плотность"},{"number":25,"title":"Сила"},{"number":26,"title":"Тяготение и сила тяжести"},{"number":27,"title":"Сила упругости. Закон Гука"},{"number":28,"title":"Масса, сила тяжести и вес тела"},{"number":29,"title":"Сила тяжести на разных планетах"},{"number":30,"title":"Динамометр"},{"number":31,"title":"Сложение сил. Равнодействующая"},{"number":32,"title":"Сила трения"},{"number":33,"title":"Трение покоя"},{"number":34,"title":"Роль трения в природе и технике"}]},{"chapter":"Глава 3. Давление твёрдых тел, жидкостей и газов","index":3,"lessons":[{"number":35,"title":"Давление и единицы измерения"},{"number":36,"title":"Давление газа"},{"number":37,"title":"Закон Паскаля"},{"number":38,"title":"Давление под действием силы тяжести"},{"number":39,"title":"Расчёт давления жидкости"},{"number":40,"title":"Сообщающиеся сосуды"},{"number":41,"title":"Вес воздуха и атмосферное давление"},{"number":42,"title":"Опыт Торричелли"},{"number":43,"title":"Барометр и зависимость давления от высоты"},{"number":44,"title":"Манометры и поршневой насос"},{"number":45,"title":"Гидравлический пресс"},{"number":46,"title":"Выталкивающее действие жидкостей и газов"},{"number":47,"title":"Сила Архимеда"},{"number":48,"title":"Условия плавания тел"},{"number":49,"title":"Судоходство и воздухоплавание"}]},{"chapter":"Глава 4. Работа, мощность и энергия","index":4,"lessons":[{"number":50,"title":"Механическая работа"},{"number":51,"title":"Мощность"},{"number":52,"title":"Простые механизмы"},{"number":53,"title":"Рычаг и условие равновесия"},{"number":54,"title":"Момент силы"},{"number":55,"title":"Практическое применение рычагов"},{"number":56,"title":"Блоки и правило рычага"},{"number":57,"title":"Золотое правило механики"},{"number":58,"title":"Коэффициент полезного действия (КПД)"},{"number":59,"title":"Механическая энергия"},{"number":60,"title":"Превращения механической энергии"}]}];
+const fizmatGrade7Modules=FIZMAT_PHYSICS_GRADE7_CONTENT.map(group=>({
+  name:group.chapter,grade:7,sectionIndex:group.index,open:true,
+  lessons:group.lessons.map(item=>{
+    const title='§ '+item.number+'. '+item.title;
+    const lesson=makeSchoolTopic('physics-grade-7-paragraph-'+item.number,title);
+    lesson.description='Физика · 7 класс · '+group.chapter;
+    lesson.theory={title,content:'Теоретический материал по этой теме будет добавлен отдельно.'};
+    return lesson;
+  })
+}));
+COURSES['school-physics'].modules=COURSES['school-physics'].modules.filter(module=>module.grade!==7).concat(fizmatGrade7Modules);
+
+COURSES['school-physics'].subtitle='Физика 7–8 классов. 7 класс: 60 параграфов, введение и 4 главы по предоставленному содержанию; 8 класс: 62 параграфа, 10 лабораторных работ и задачи для повторения.';
 
 const SCHOOL_GRADE_BOOK_AUTHORS={
-  'school-physics':{7:'Перышкин А. В.',8:'Перышкин И. М., Иванов А. И. (Базовый уровень, 2025)'},
+  'school-physics':{7:'И. М. Перышкин, А. И. Иванов (содержание по предоставленному списку)',8:'Перышкин И. М., Иванов А. И. (Базовый уровень, 2025)'},
   'school-math':{7:{algebra:'Макарычев Ю. Н. (Базовый)'},8:{algebra:'Макарычев Ю. Н. (Базовый уровень, 2023)'}}
 };
 function getSchoolGradeBookAuthor(courseKey,grade,subject){
