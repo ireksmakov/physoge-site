@@ -24,11 +24,11 @@ if(base.size!==tasks.length||lessons.some(l=>l.ids.some(id=>!base.has(id))))thro
 const getTask=id=>base.get(id)||db.prepare('SELECT * FROM extra WHERE id=?').get(id);
 const publicTask=({a,e,...t})=>t;
 function number(s){s=String(s).trim().replace(/\u2212/g,'-').replace(',','.');if(!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(s))return NaN;return Number(s);}
-export function correct(t,s){if(t.kind==='digits')return String(s).trim()===String(t.a);const n=number(s),a=number(t.a);return Number.isFinite(n)&&Number.isFinite(a)&&Math.abs(n-a)<1e-9;}
+export function correct(t,s){if(t.kind==='digits')return String(s).trim()===String(t.a);const n=number(s),a=number(t.a);return Number.isFinite(n)&&Number.isFinite(a)&&n===a;}
 function latest(uid,lesson){return db.prepare('SELECT a.* FROM attempts a JOIN (SELECT task,max(id) id FROM attempts WHERE user_id=? AND lesson=? GROUP BY task) b ON a.id=b.id').all(uid,lesson);}
 function best(uid,lesson){return db.prepare('SELECT task,max(score) score,count(*) tries FROM attempts WHERE user_id=? AND lesson=? GROUP BY task').all(uid,lesson);}
 function lessonIds(i){const l=lessons[i];return l?l.ids.concat(l.mode==='lesson'?db.prepare('SELECT id,n FROM extra').all().filter(t=>l.numbers.includes(t.n)).map(t=>t.id):[]):[];}
-function summary(uid,i){let ids=lessonIds(i);let rows=best(uid,i).filter(x=>ids.includes(x.task));let score=rows.reduce((s,r)=>s+(r.score||0),0), max=ids.reduce((s,id)=>s+(getTask(id).kind==='written'?2:1),0);const isExam=lessons[i].mode==='exam';const finished=!!db.prepare('SELECT finished FROM exams WHERE user_id=? AND lesson=?').get(uid,i)?.finished;return {lesson:i,total:ids.length,done:rows.length,score,max,mastery:max?Math.round(100*score/max):0,pending:latest(uid,i).filter(r=>r.score===null).length,complete:isExam?finished:rows.length===ids.length&&score>=Math.ceil(max*.8),finished};}
+function summary(uid,i){let ids=lessonIds(i);let rows=best(uid,i).filter(x=>ids.includes(x.task));let score=rows.reduce((s,r)=>s+(r.score||0),0), max=ids.reduce((s,id)=>s+(getTask(id).kind==='written'?2:1),0);const mandatory=lessons[i].ids;const core=rows.filter(r=>mandatory.includes(r.task));const coreMax=mandatory.reduce((s,id)=>s+(getTask(id).kind==='written'?2:1),0);const coreScore=core.reduce((s,r)=>s+(r.score||0),0);const isExam=lessons[i].mode==='exam';const finished=!!db.prepare('SELECT finished FROM exams WHERE user_id=? AND lesson=?').get(uid,i)?.finished;return {lesson:i,total:ids.length,done:rows.length,score,max,mastery:max?Math.round(100*score/max):0,pending:latest(uid,i).filter(r=>r.score===null).length,complete:isExam?finished:core.length===mandatory.length&&coreScore>=Math.ceil(coreMax*.8),coreDone:core.length,coreTotal:mandatory.length,coreScore,coreMax,finished};}
 function unlocked(uid,i){return i===0||summary(uid,i-1).complete;}
 function user(req){let token=(req.headers.cookie||'').match(/(?:^|;\s*)oge_session=([a-f0-9]{64})(?:;|$)/)?.[1];if(!token)return null;return db.prepare('SELECT u.id,u.login,u.name,u.role FROM sessions s JOIN users u ON s.user_id=u.id WHERE token=? AND expires>?').get(token,Date.now());}
 const loginAttempts=new Map();
@@ -66,7 +66,7 @@ const server=createServer(async(req,res)=>{
    const b=await body(req),i=Number(b.lesson),t=getTask(String(b.task));if(!lessons[i]||!t||!lessonIds(i).includes(t.id)||!unlocked(u.id,i))return err(res,400,'Задание недоступно.');
    const exam=lessons[i].mode==='exam';
    if(exam){const x=db.prepare('SELECT * FROM exams WHERE user_id=? AND lesson=?').get(u.id,i);if(!x||x.finished)return err(res,409,'Экзамен не открыт или уже завершён.');}
-   const answer=String(b.answer||'').trim(),solution=String(b.solution||'').trim();if(answer.length>1000||solution.length>20000||(!answer&&!solution)||(t.kind==='written'&&!solution))return err(res,400,'Заполните ответ и, для второй части, решение.');
+   const answer=String(b.answer||'').trim(),solution=String(b.solution||'').trim();if(answer.length>1000||solution.length>20000||(!answer&&!solution)||(t.kind==='written'&&!solution)||(t.kind!=='written'&&!answer))return err(res,400,'Заполните ответ и, для второй части, решение.');
    const score=t.kind==='written'||exam?null:correct(t,answer)?1:0;const feedback=score===1?t.e:score===0?'Попробуйте ещё раз. Проверьте формулу и знаки.':'';
    db.prepare('INSERT INTO attempts(user_id,lesson,task,answer,solution,score,feedback) VALUES(?,?,?,?,?,?,?)').run(u.id,i,t.id,answer,solution,score,feedback);
    return send(res,200,{score,feedback,progress:summary(u.id,i)});
